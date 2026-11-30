@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Punyajain-cmd/mcp-toolscan"
+Homepage = "https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

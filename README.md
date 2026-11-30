@@ -1,6 +1,6 @@
 # mcp-toolscan
 
-[![tests](https://github.com/Punyajain-cmd/mcp-toolscan/actions/workflows/tests.yml/badge.svg)](https://github.com/Punyajain-cmd/mcp-toolscan/actions/workflows/tests.yml)
+[![tests](https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner/actions/workflows/tests.yml/badge.svg)](https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner/actions/workflows/tests.yml)
 
 Static scanner for **poisoned or risky MCP tool definitions**, **risky MCP server code**, and **malicious `.pth`
 startup hooks**. Pure Python standard library: no API keys, no model calls, CPU-only. Usable as a CLI, a library, or a CI gate.
@@ -12,7 +12,7 @@ goes into the model's context unfiltered, and many clients auto-approve tools th
 ## Install
 
 ```bash
-pip install git+https://github.com/Punyajain-cmd/mcp-toolscan
+pip install git+https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner
 # or from a clone
 pip install -e ".[test]"
 ```
