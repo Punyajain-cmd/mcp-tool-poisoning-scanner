@@ -1,4 +1,4 @@
-# mcp-toolscan
+# mcp-tool-poisoning-scanner (mcp-toolscan CLI)
 
 [![tests](https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner/actions/workflows/tests.yml/badge.svg)](https://github.com/Punyajain-cmd/mcp-tool-poisoning-scanner/actions/workflows/tests.yml)
 
