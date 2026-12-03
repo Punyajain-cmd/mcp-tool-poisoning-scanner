@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-toolscan"
-version = "0.2.0"
+version = "0.2.1"
 description = "Static scanner for poisoned or risky MCP tool definitions, risky MCP server code, and malicious .pth startup hooks"
 readme = "README.md"
 license = "MIT"

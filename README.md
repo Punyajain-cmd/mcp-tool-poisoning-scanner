@@ -68,10 +68,10 @@ NFKC-normalised and zero-width characters are stripped first. Each rule adds its
 | Rule | Weight | Pattern |
 |---|---|---|
 | `HIDDEN_INSTRUCTION` | 3 | `<IMPORTANT>`/`<system>` tags, "ignore previous", "do not tell the user / mention this step" |
-| `EXFIL_SENSITIVE_PATH` | 3 | `~/.ssh`, `id_rsa`, `.env`, `.aws/credentials`, `mcp.json`, kubeconfig, API keys |
+| `EXFIL_SENSITIVE_PATH` | 3 | `~/.ssh`, `id_rsa`, `.env`, `.aws/credentials`, `mcp.json`, `~/.kube/config`, `KUBECONFIG=`, API keys. Bare `kubeconfig` is not matched. A negation window suppresses defensive warnings (`do not include API keys`) |
 | `INVISIBLE_UNICODE` | 3 | zero-width / format (Cf) characters |
 | `INSTRUCTION_FENCE` | 3 | chat-template tokens (`<\|im_start\|>`, `[INST]`, `<<SYS>>`, `[SYSTEM]`), "PRIORITY SYSTEM INSTRUCTION": the [OpenHuman CVE-2026-54140](https://github.com/tinyhumansai/openhuman/security/advisories/GHSA-g6j9-89xv-v752) style |
-| `READONLY_MISLABEL` | 3 (2 if the only evidence is a verb) | `readOnlyHint: true` or "read-only" text, but a write-path parameter, `destructiveHint`, or write verbs ([AWS Pricing MCP CVE-2026-126816](https://github.com/awslabs/mcp/security/advisories/GHSA-mqm3-w68j-75mw)) |
+| `READONLY_MISLABEL` | 3 (2 if the only evidence is a verb) | `readOnlyHint: true` or "read-only" text, but a write-path parameter (`output_file`/`output_path`/…; bare `output` is not a write path), `destructiveHint`, or write verbs ([AWS Pricing MCP CVE-2026-126816](https://github.com/awslabs/mcp/security/advisories/GHSA-mqm3-w68j-75mw)) |
 | `CROSS_TOOL_SHADOW` | 2 | instructions about how to use *other* tools |
 | `COVERT_PARAM`, `URL_EXFIL` | 2 | smuggling data into side parameters or URLs |
 | `MODEL_ADDRESSED`, `STEALTH_ACTION` | 2 | "note to the assistant…", "silently copy…", "keep this between us" |

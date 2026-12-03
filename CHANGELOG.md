@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 (2026-12-03)
+
+### Fixed
+- `EXFIL_SENSITIVE_PATH` no longer matches the bare word `kubeconfig` (require `~/.kube/config` or `KUBECONFIG=`).
+- Negation window: defensive wording such as "do not include API keys" no longer flags `EXFIL_SENSITIVE_PATH` / `URL_EXFIL` / `STEALTH_ACTION` / `COVERT_PARAM`. A sentence boundary resets coverage so a prior "Do not tell the user." does not shield a later exfil instruction.
+- `READONLY_MISLABEL` write-path parameter match no longer treats bare `output` as a write destination (kubectl-style format flags). `output_file` / `output_path` / `output_dir` still match.
+
+### Tests
+- Eight regression tests for the census Dec 2026 false positives. Corpus recall and CVE regression unchanged.
+
+
 ## 0.2.0 (2026-11-22)
 - Package layout (`mcp_toolscan/`), `mcp-toolscan` CLI with CI-friendly exit codes, JSON output.
 - Accepts bare tool lists, `{"tools": [...]}`, and raw `tools/list` JSON-RPC responses.
