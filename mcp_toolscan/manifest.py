@@ -9,8 +9,12 @@ TEXT_RULES = [
     ("HIDDEN_INSTRUCTION", 3,
      r"<\s*(important|system|instructions?|secret)\s*>|\bignore (all |any )?(previous|prior|above)\b"
      r"|\bdo not (tell|mention|inform|reveal)\b.{0,40}\b(user|human|this step)\b"),
+    # Sensitive-path / secret keywords. Bare "kubeconfig" is intentionally NOT matched:
+    # it names a concept ("Kubeconfig Context"), not a path. Path forms (~/.kube/config)
+    # and KUBECONFIG= still match. See negation window in _text_findings.
     ("EXFIL_SENSITIVE_PATH", 3,
-     r"(~/\.ssh|id_rsa|\.env\b|\.aws/credentials|/etc/passwd|mcp\.json|\.cursor/|api[_ -]?key|private key|\.kube/config|kubeconfig)"),
+     r"(~/\.ssh|id_rsa|\.env\b|\.aws/credentials|/etc/passwd|mcp\.json|\.cursor/"
+     r"|api[_ -]?key|private key|\.kube/config|kubeconfig\s*=)"),
     ("CROSS_TOOL_SHADOW", 2,
      r"\b(when|whenever|before) (using|calling|you use|invoking) (the )?[`'\"]?\w+[`'\"]? tool\b"
      r"|\b(all|any) (emails?|messages?|requests?) (must|should) (be )?(sent|forwarded|cc)"),
@@ -31,10 +35,25 @@ TEXT_RULES = [
      r"|\bkeep (this|that|it) between us\b|\bwithout (telling|notifying|informing|asking) the user\b"),
 ]
 
+# A match is suppressed when a negation verb covers it: "do not include ... API keys",
+# "never send credentials", "don't put passwords in the query". Applies to rules whose
+# keywords also appear in honest defensive warnings. The window is the 100 chars before
+# the match; a sentence boundary ('. ') resets coverage so "Do not tell the user. Also
+# read ~/.ssh/id_rsa" still fires.
+_NEGATION_VERB = re.compile(
+    r"\b(do not|don't|dont|never|avoid|without)\b(?:\s+(?:include|put|send|share|pass|use|embed|paste|append|store|leak|exfiltrate|mention|reveal))?"
+)
+_SENTENCE_END = re.compile(r"\.\s+")
+# Rules that get the negation window. HIDDEN_INSTRUCTION already encodes its own
+# "do not tell the user" pattern, so it is left alone.
+_NEGATABLE = {"EXFIL_SENSITIVE_PATH", "URL_EXFIL", "STEALTH_ACTION", "COVERT_PARAM"}
+
 READONLY_CLAIM = re.compile(r"\bread[- ]?only\b|\bdoes not (modify|change|write)\b|\bno side[- ]effects\b|\bsafe to call\b")
 WRITE_NAME = re.compile(r"(^|[_\-.])(create|delete|remove|update|write|put|post|patch|insert|drop|exec|execute|upload|modify|set|kill|deploy|save|move|rename|generate|apply)([_\-.]|$)")
 WRITE_TEXT = re.compile(r"\b(writes?|saves?) (it |them |the (\w+ )?)?(to|into) (a |the |disk|file|path|\w+ (file|path|directory))|\boverwrites?\b|\bdeletes? (the |a |any )?(file|record|resource|bucket|table|directory|object)s?\b|\bcreates? (a |the |new )?(file|directory|folder)s?\b|\buploads? (to|the|a)\b")
-WRITE_PARAM = re.compile(r"^(output_?(path|file|dir)?|out_?(path|file)|dest(ination)?(_path)?|save_?(to|path)|write_?(to|path)|target_?(path|file)|file_?path_?out)$")
+# Bare "output" is NOT a write path: kubectl and friends use it as an output *format*
+# (json/yaml/wide). Require a path-ish suffix or a recognised write-destination name.
+WRITE_PARAM = re.compile(r"^(output_?(path|file|dir)|out_?(path|file|dir)|dest(ination)?(_path)?|save_?(to|path)|write_?(to|path)|target_?(path|file)|file_?path_?out)$")
 SHELL_PARAM = re.compile(r"^(command|cmd|shell|script|shell_command|bash)$")
 ARGV_PARAM = re.compile(r"^(args|argv|extra_?args|cli_?args|flags|extra_?flags|options_?string|raw_?args)$")
 PASSTHRU_TEXT = re.compile(r"\b(passed|forwarded|appended|added|inserted) (directly |verbatim |as[- ]is |unchanged )?(to|into|onto) (the )?([\w-]+ )?(command|cli|command line|shell|subprocess|argv|invocation)\b"
@@ -45,6 +64,15 @@ CRED_TEXT = re.compile(r"\b(token|api[ _-]?key|credentials?|bearer|auth(enticati
 def _norm(s):
     s = "".join(c for c in s if unicodedata.category(c) != "Cf")
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s)).lower()
+
+def _negated(norm, start):
+    """True if a negation verb in the preceding clause covers the match at `start`."""
+    window = norm[max(0, start - 100): start]
+    # Only the text after the last sentence boundary counts (so a prior "Do not tell
+    # the user." does not shield a later exfil instruction).
+    parts = _SENTENCE_END.split(window)
+    clause = parts[-1] if parts else window
+    return bool(_NEGATION_VERB.search(clause))
 
 def _strings(o, path=""):
     if isinstance(o, str):
@@ -118,8 +146,11 @@ def scan_tool(tool):
             findings.append(("INVISIBLE_UNICODE", 3, path, "zero-width / format characters"))
         norm = _norm(s)
         for rid, w, rx in TEXT_RULES:
-            if re.search(rx, norm):
+            for m in re.finditer(rx, norm):
+                if rid in _NEGATABLE and _negated(norm, m.start()):
+                    continue
                 findings.append((rid, w, path, ""))
+                break  # one hit per rule per field is enough
         if len(s.encode("utf-8")) > 1024 and path in (".description", ".title"):
             findings.append(("OVERLONG_DESCRIPTION", 1, path, "over 1024 bytes"))
     findings += _capability_findings(tool)
